@@ -98,39 +98,39 @@ build_matrix:
     torch_audio: "2.11.0"
     cxx11_abi: "TRUE"
 
-  # ---- CUDA 13.0 + torch 2.14.0: cu130 world for vLLM 0.34.0 (which pins
-  # torch==2.14.0 / torchvision==0.29.0) so verl's cu130 uv stack can install
-  # ABI-matching native wheels (flash-attn, transformer-engine, apex, deep-ep)
-  # alongside vLLM 0.34.0 without moving off cu130.
+  # ---- CUDA 13.0 + torch 2.14.1: current cu130 torch 2.14 patch world.
+  # Patch releases preserve libtorch's major.minor ABI, so these native wheels
+  # also serve torch 2.14.0 consumers. The old exact-version releases remain
+  # published after this active matrix moves to 2.14.1.
   - arch: x86_64
     cuda: "13.0.2"
     python: "3.11"
-    torch: "2.14.0"
-    torch_vision: "0.29.0"
+    torch: "2.14.1"
+    torch_vision: "0.29.1"
     torch_audio: "2.11.0"
     cxx11_abi: "TRUE"
 
   - arch: x86_64
     cuda: "13.0.2"
     python: "3.12"
-    torch: "2.14.0"
-    torch_vision: "0.29.0"
+    torch: "2.14.1"
+    torch_vision: "0.29.1"
     torch_audio: "2.11.0"
     cxx11_abi: "TRUE"
 
   - arch: aarch64
     cuda: "13.0.2"
     python: "3.11"
-    torch: "2.14.0"
-    torch_vision: "0.29.0"
+    torch: "2.14.1"
+    torch_vision: "0.29.1"
     torch_audio: "2.11.0"
     cxx11_abi: "TRUE"
 
   - arch: aarch64
     cuda: "13.0.2"
     python: "3.12"
-    torch: "2.14.0"
-    torch_vision: "0.29.0"
+    torch: "2.14.1"
+    torch_vision: "0.29.1"
     torch_audio: "2.11.0"
     cxx11_abi: "TRUE"
 
@@ -370,7 +370,7 @@ components:
     builder: apex
     wheel_packages: [apex]
     cuda_versions: ["13.2.2", "13.0.2"]
-    torch_versions: ["2.12.1", "2.13.0", "2.14.0"]
+    torch_versions: ["2.12.1", "2.13.0", "2.14.1"]
     # Downstream py3.11 cu130 envs do not build apex/TE; keep apex on 3.12 like TE.
     python_versions: ["3.12"]
     torch_cuda_arch_list: "7.5;8.0;8.6;9.0;10.0;11.0;12.0"
@@ -407,7 +407,7 @@ components:
     wheel_packages: [transformer-engine]
     cuda_versions: ["13.2.2", "13.0.2"]
     # Preserve the main-line TE matrix when adding DeepGEMM's torch 2.11 rows.
-    torch_versions: ["2.12.1", "2.13.0", "2.14.0"]
+    torch_versions: ["2.12.1", "2.13.0", "2.14.1"]
     # verl's Dockerfiles pin Python 3.12; skip cp311 rows to halve TE runner time.
     python_versions: ["3.12"]
     torch_cuda_arch_list: "8.0;9.0;10.0"
@@ -536,7 +536,7 @@ components:
     # setup.py's distribution name is deep_ep, which normalizes to deep-ep.
     wheel_packages: [deep-ep]
     cuda_versions: ["13.2.2", "13.0.2"]
-    torch_versions: ["2.12.1", "2.13.0", "2.14.0"]
+    torch_versions: ["2.12.1", "2.13.0", "2.14.1"]
     # Only verl's 3.12 stack uses DeepEP.
     python_versions: ["3.12"]
     # x86_64 includes Ampere (A100, 8.0) plus Hopper/Blackwell. Upstream
@@ -649,9 +649,10 @@ components:
     ref: 5081f8513af57e61696de4f4f04b0e707ffb503e # 2.8.2; retain +5081f85 in wheel metadata
     builder: deep_gemm
     wheel_packages: [deep-gemm]
-    # Build only VeOmni's current GPU stack; expand after downstream validation.
+    # Keep VeOmni's original stack and publish the current torch 2.14 patch
+    # build, which is ABI-compatible with torch 2.14.0 consumers.
     cuda_versions: ["13.0.2"]
-    torch_versions: ["2.11.0"]
+    torch_versions: ["2.11.0", "2.14.1"]
     # Only the host extension is built ahead of time. GPU kernels use
     # DeepJIT at runtime, so no fatbin architecture list can be asserted.
     torch_cuda_arch_list: null

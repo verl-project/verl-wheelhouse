@@ -104,11 +104,11 @@ change for routine version bumps:
   both verl Dockerfiles' `ARG` defaults; downstream 3.11 envs stay on
   `13.0.2`), Torch `2.13.0` (ahead of the Dockerfiles' `2.11.0` pin), on
   `x86_64` and `aarch64`. The matrix also carries CUDA `13.0.2` rows on
-  Python `3.11`/`3.12`: torch 2.14 for `verl`'s vLLM 0.34 (`torch==2.14.0`)
-  cu130 stack (`flash-attention`, `transformer-engine`, `apex`, `deep-ep` on
-  3.12; `flash-attention` on 3.11), torch 2.13 for `flashinfer`'s prebuilt
-  data wheels, `TransformerEngine`, `apex`, `deep-ep` (3.12) and
-  `flash-attention` (3.11/3.12), plus torch 2.11 for DeepGEMM's initial
+  Python `3.11`/`3.12`: torch 2.14.1 for the current cu130 stack
+  (`flash-attention`, `transformer-engine`, `apex`, `deep-ep`, and `deep-gemm`
+  on 3.12; `flash-attention` and `deep-gemm` on 3.11), torch 2.13 for
+  `flashinfer`'s prebuilt data wheels, `TransformerEngine`, `apex`, `deep-ep`
+  (3.12) and `flash-attention` (3.11/3.12), plus torch 2.11 for DeepGEMM's initial
   VeOmni training stack (`flash-attention` and `deep-gemm` on 3.11/3.12).
   Add another entry to build more combinations.
   Every component is built once per entry here, minus
@@ -281,8 +281,9 @@ lists exactly what exists). Notes:
   the cu132 world for consumers not yet on torch 2.13.
 - `cu130/torch2.14` carries the native wheels `verl`'s cu130 uv stack pulls
   from the wheelhouse (`flash-attn`, `transformer-engine`, `apex`, `deep-ep`,
-  plus world-agnostic `megatron-bridge`) against `torch==2.14.0+cu130` for
-  vLLM 0.34.0.
+  `deep-gemm`, plus world-agnostic `megatron-bridge`) against
+  `torch==2.14.1+cu130`. Torch 2.14 patch releases preserve the same libtorch
+  ABI, so these wheels also serve vLLM 0.34.0's `torch==2.14.0` environment.
 - `cu130/torch2.13` carries the native kernels too (republished from
   retained build artifacts after the cu130 -> cu132 move) plus `flashinfer`,
   whose rehosted jit-cache/cubin data wheels are not published for cu132.
