@@ -20,9 +20,9 @@
 #   ARG TORCH_VISION_VERSION=0.26.0
 #   ARG TORCH_AUDIO_VERSION=2.11.0
 #
-# torch/torchvision below are deliberately ahead of those defaults (2.13.0 /
-# 0.28.0, the companion pair upstream ships together). torchaudio stays on
-# 2.11.0 because pytorch/audio published no 2.12/2.13 release; its wheel
+# torch/torchvision below are deliberately ahead of those defaults (2.14.1 /
+# 0.29.1, the companion pair upstream ships together). torchaudio stays on
+# 2.11.0 because pytorch/audio published no newer release; its wheel
 # declares no torch dependency, so pip still resolves the trio, and no build
 # script imports it.
 #
@@ -45,59 +45,6 @@
 #       so an x86_64 and an aarch64 wheel coexist on the same release and pip
 #       picks the right one. Omitting the field means "x86_64".
 build_matrix:
-  # ---- CUDA 13.2 (current). torch 2.13.0 publishes official +cu132 wheels for
-  # torch/torchvision on both arches and cp312, so every native kernel verl
-  # consumes builds here (downstream py3.11 envs stay on cu130). The world
-  # /simple/ aliases is set explicitly by `index.default_world` below
-  # (currently cu132/torch2.13), not by row order.
-  - arch: x86_64
-    cuda: "13.2.2"
-    python: "3.12"
-    torch: "2.13.0"
-    torch_vision: "0.28.0"
-    torch_audio:
-      "2.11.0" # last torchaudio release; absent from the cu132 index -
-      # the toolchain action installs it best-effort (no builder imports it)
-    # PyTorch >= 2.7 wheels default to the C++11 ABI; only flip this to
-    # "FALSE" if you need to match an older/legacy torch build.
-    cxx11_abi: "TRUE"
-
-  # Same dependency versions, built natively on arm64. Everything the build
-  # needs exists for aarch64: Jimver/cuda-toolkit rewrites its apt repo path
-  # to NVIDIA's "sbsa" one, provision/install_cudnn.sh already maps
-  # aarch64 -> sbsa, and download.pytorch.org publishes
-  # manylinux_2_28_aarch64 CUDA wheels for this torch version. Components
-  # opt in one at a time through `arches` below.
-  - arch: aarch64
-    cuda: "13.2.2"
-    python: "3.12"
-    torch: "2.13.0"
-    torch_vision: "0.28.0"
-    torch_audio: "2.11.0"
-    cxx11_abi: "TRUE"
-
-  # ---- CUDA 13.2 + torch 2.12.1: the LOWEST torch that publishes +cu132
-  # wheels (cu132 support starts at torch 2.12 - torch 2.11 is cu130-only), so
-  # this is the cu132 world for consumers that cannot move to torch 2.13 yet.
-  # torch 2.12.1 + torchvision 0.27.1 ship official +cu132 wheels for cp312
-  # on both arches; torchaudio has no cu132 build at all and is installed
-  # best-effort by the toolchain (no builder imports it).
-  - arch: x86_64
-    cuda: "13.2.2"
-    python: "3.12"
-    torch: "2.12.1"
-    torch_vision: "0.27.1"
-    torch_audio: "2.11.0"
-    cxx11_abi: "TRUE"
-
-  - arch: aarch64
-    cuda: "13.2.2"
-    python: "3.12"
-    torch: "2.12.1"
-    torch_vision: "0.27.1"
-    torch_audio: "2.11.0"
-    cxx11_abi: "TRUE"
-
   # ---- CUDA 13.0 + torch 2.14.1: current cu130 torch 2.14 patch world.
   # Patch releases preserve libtorch's major.minor ABI, so these native wheels
   # also serve torch 2.14.0 consumers. The old exact-version releases remain
@@ -131,44 +78,6 @@ build_matrix:
     python: "3.12"
     torch: "2.14.1"
     torch_vision: "0.29.1"
-    torch_audio: "2.11.0"
-    cxx11_abi: "TRUE"
-
-  # ---- CUDA 13.0 (legacy verl cu130 stack). flashinfer rehosts prebuilt
-  # jit-cache / -cubin data wheels from flashinfer.ai (no cu132 index yet).
-  # transformer-engine also builds here so cu130/torch2.13 consumers can install
-  # the pinned TE ref without moving to cu132. Components choose their CUDA
-  # row(s) via `cuda_versions` below (several are allowed - each is a separate
-  # cuda-keyed release).
-  - arch: x86_64
-    cuda: "13.0.2"
-    python: "3.11"
-    torch: "2.13.0"
-    torch_vision: "0.28.0"
-    torch_audio: "2.11.0"
-    cxx11_abi: "TRUE"
-
-  - arch: x86_64
-    cuda: "13.0.2"
-    python: "3.12"
-    torch: "2.13.0"
-    torch_vision: "0.28.0"
-    torch_audio: "2.11.0"
-    cxx11_abi: "TRUE"
-
-  - arch: aarch64
-    cuda: "13.0.2"
-    python: "3.11"
-    torch: "2.13.0"
-    torch_vision: "0.28.0"
-    torch_audio: "2.11.0"
-    cxx11_abi: "TRUE"
-
-  - arch: aarch64
-    cuda: "13.0.2"
-    python: "3.12"
-    torch: "2.13.0"
-    torch_vision: "0.28.0"
     torch_audio: "2.11.0"
     cxx11_abi: "TRUE"
 
@@ -212,8 +121,8 @@ build_matrix:
 # verl main line consumes. ci/build_index.py reads it as index.default_world.
 index:
   default_world:
-    cuda: "13.2.2"
-    torch: "2.13.0"
+    cuda: "13.0.2"
+    torch: "2.14.1"
 
 # Versions verl's Dockerfiles pin for packages this repo does *not* build
 # (transformers/trl/nsight/megatron/verl itself). Tracked here purely so
@@ -309,10 +218,8 @@ verl_reference_versions:
 #                  other components when older torch rows are added.
 # cuda_versions:   which build_matrix `cuda` values to build this component
 #                  for. Omit it to build for every cuda in build_matrix; list a
-#                  subset to opt out of the rest. Used today because the matrix
-#                  carries both 13.2 (current) and 13.0 (flashinfer's prebuilt
-#                  data wheels have no cu132 index yet). A component MAY list
-#                  several cudas for the same (python, torch): each gets its own
+#                  subset to opt out of the rest. A component MAY list several
+#                  cudas for the same (python, torch): each gets its own
 #                  release tag (the tag is keyed by component/ref/python/torch/
 #                  cuda, "<...>-torch<ver>-cu130" vs "-cu132"), so the worlds
 #                  never overwrite each other and both stay indexed. Listing a
@@ -340,7 +247,7 @@ components:
     ref: v2.8.3 # FLASH_ATTENTION_VERSION in both verl Dockerfiles
     builder: flash_attention
     wheel_packages: [flash-attn]
-    cuda_versions: ["13.0.2", "13.2.2"]
+    cuda_versions: ["13.0.2"]
     torch_cuda_arch_list: "8.0;9.0;10.0;12.0"
     patches:
       - ci/patches/flash_attention_exclude_cute.patch
@@ -369,8 +276,8 @@ components:
     ref: master # both verl Dockerfiles build unpinned git+https://github.com/NVIDIA/apex.git (NVIDIA/apex's default branch is "master", not "main")
     builder: apex
     wheel_packages: [apex]
-    cuda_versions: ["13.2.2", "13.0.2"]
-    torch_versions: ["2.12.1", "2.13.0", "2.14.1"]
+    cuda_versions: ["13.0.2"]
+    torch_versions: ["2.14.1"]
     # Downstream py3.11 cu130 envs do not build apex/TE; keep apex on 3.12 like TE.
     python_versions: ["3.12"]
     torch_cuda_arch_list: "7.5;8.0;8.6;9.0;10.0;11.0;12.0"
@@ -405,9 +312,9 @@ components:
     ref: v2.20.2 # ahead of verl's TRANSFORMER_ENGINE_VERSION (v2.15 as of verl v0.7.1)
     builder: transformer_engine
     wheel_packages: [transformer-engine]
-    cuda_versions: ["13.2.2", "13.0.2"]
-    # Preserve the main-line TE matrix when adding DeepGEMM's torch 2.11 rows.
-    torch_versions: ["2.12.1", "2.13.0", "2.14.1"]
+    cuda_versions: ["13.0.2"]
+    # Keep TE off DeepGEMM's torch 2.11 compatibility rows.
+    torch_versions: ["2.14.1"]
     # verl's Dockerfiles pin Python 3.12; skip cp311 rows to halve TE runner time.
     python_versions: ["3.12"]
     torch_cuda_arch_list: "8.0;9.0;10.0"
@@ -448,7 +355,8 @@ components:
     # yet). verl does not consume this component (vllm/sglang pin flashinfer
     # from PyPI); move it to 13.2 once upstream ships cu132.
     cuda_versions: ["13.0.2"]
-    torch_versions: ["2.13.0"] # do not duplicate rehosted wheels for DeepGEMM
+    # Temporarily disabled while torch 2.13 is absent from the active matrix.
+    torch_versions: []
     torch_cuda_arch_list: "8.0 9.0a 10.0a 12.0f"
     # This row rehosts prebuilt wheels (see the arch note below) - nothing is
     # compiled here, and flashinfer-cubin is a ~1.2 GB data wheel far over the
@@ -493,14 +401,14 @@ components:
     # Distribution name from pyproject's [project].name; the wheel file is
     # megatron_bridge-<ver>-py3-none-any.whl (normalizes to megatron-bridge).
     wheel_packages: [megatron-bridge]
-    # Pure-Python wheel, so it builds once on the current 13.2 world; a
-    # separate 13.0 build would produce the same CUDA-independent bytes.
-    cuda_versions: ["13.2.2"]
+    # Pure-Python wheel, so it builds once on the current world.
+    cuda_versions: ["13.0.2"]
+    torch_versions: ["2.14.1"]
     # The wheel is genuinely CUDA/torch-independent (pure Python, no data
     # payload), so ci/build_index.py mirrors EVERY release of this
     # distribution into every index world. Without it, moving the default
-    # world to cu132 would drop older versions (e.g. 0.5.2, first published
-    # under cu130) from /simple and break downstream envs pinned to ==0.5.2.
+    # world would drop older versions from /simple and break downstream envs
+    # pinned to them.
     # Versions coexist (distinct filenames); the newest stays the default and
     # an exact old pin still resolves. Do NOT set this on py3-none-any wheels
     # that carry CUDA payloads (flashinfer-cubin/-jit-cache).
@@ -535,8 +443,8 @@ components:
     builder: deep_ep
     # setup.py's distribution name is deep_ep, which normalizes to deep-ep.
     wheel_packages: [deep-ep]
-    cuda_versions: ["13.2.2", "13.0.2"]
-    torch_versions: ["2.12.1", "2.13.0", "2.14.1"]
+    cuda_versions: ["13.0.2"]
+    torch_versions: ["2.14.1"]
     # Only verl's 3.12 stack uses DeepEP.
     python_versions: ["3.12"]
     # x86_64 includes Ampere (A100, 8.0) plus Hopper/Blackwell. Upstream
@@ -589,7 +497,8 @@ components:
     builder: flash_mla
     # setup.py's distribution name is flash_mla, which normalizes to flash-mla.
     wheel_packages: [flash-mla]
-    cuda_versions: ["13.2.2"]
+    # Temporarily disabled while CUDA 13.2 is absent from the active matrix.
+    cuda_versions: []
     # null: setup.py emits its own "-gencode arch=compute_90a,code=sm_90a" and
     # "compute_100f/sm_100f" flags and never reads TORCH_CUDA_ARCH_LIST.
     torch_cuda_arch_list: null
@@ -620,7 +529,8 @@ components:
     builder: fast_hadamard_transform
     # setup.py's PACKAGE_NAME is fast_hadamard_transform -> fast-hadamard-transform.
     wheel_packages: [fast-hadamard-transform]
-    cuda_versions: ["13.2.2"]
+    # Temporarily disabled while CUDA 13.2 is absent from the active matrix.
+    cuda_versions: []
     # null: setup.py hardcodes its own gencode flags from the *toolkit* version
     # and never reads TORCH_CUDA_ARCH_LIST. On CUDA 13 that is sm_75, sm_80,
     # sm_87, sm_90, sm_100, sm_103, sm_110, sm_120 and sm_121 - which is why this

@@ -32,8 +32,8 @@ resumable build caches).
 Wheels are published to [GitHub Releases](../../releases) - one persistent
 release per component, Python version, torch version **and CUDA**, named
 after that component and its pinned dependency versions (e.g.
-`transformer-engine v2.16.1 - cu13.2.2 py3.12 torch2.13.0`, tag
-`transformer-engine-v2.16.1-py3.12-torch2.13.0-cu132`) - and to static
+`transformer-engine v2.20.2 - cu13.0.2 py3.12 torch2.14.1`, tag
+`transformer-engine-v2.20.2-py3.12-torch2.14.1-cu130`) - and to static
 [GitHub Pages](https://pages.github.com/) PEP 503 "simple" package indexes,
 one per CUDA/torch combination, so they're directly `pip install`-able.
 Keying the tag on CUDA (`-cu130` / `-cu132`) is what lets two CUDA worlds of
@@ -100,16 +100,12 @@ the project's base directory - no Python, no workflow YAML - needs to
 change for routine version bumps:
 
 - **`build_matrix`**: the CPU arch / CUDA / Python / Torch combinations to
-  build. The current toolkit is CUDA `13.2.2`, Python `3.12` (3.12 matches
-  both verl Dockerfiles' `ARG` defaults; downstream 3.11 envs stay on
-  `13.0.2`), Torch `2.13.0` (ahead of the Dockerfiles' `2.11.0` pin), on
-  `x86_64` and `aarch64`. The matrix also carries CUDA `13.0.2` rows on
-  Python `3.11`/`3.12`: torch 2.14.1 for the current cu130 stack
+  build. The current toolkit is CUDA `13.0.2`, Python `3.11`/`3.12`, and
+  Torch `2.14.1`, on `x86_64` and `aarch64`. The torch 2.14.1 rows build
   (`flash-attention`, `transformer-engine`, `apex`, `deep-ep`, and `deep-gemm`
-  on 3.12; `flash-attention` and `deep-gemm` on 3.11), torch 2.13 for
-  `flashinfer`'s prebuilt data wheels, `TransformerEngine`, `apex`, `deep-ep`
-  (3.12) and `flash-attention` (3.11/3.12), plus torch 2.11 for DeepGEMM's initial
-  VeOmni training stack (`flash-attention` and `deep-gemm` on 3.11/3.12).
+  on 3.12; `flash-attention` and `deep-gemm` on 3.11), plus the matrix keeps
+  torch 2.11 for DeepGEMM's initial VeOmni training stack (`flash-attention`
+  and `deep-gemm` on 3.11/3.12).
   Add another entry to build more combinations.
   Every component is built once per entry here, minus
   the ones its `arches` / `python_versions` / `cuda_versions` /
@@ -159,13 +155,12 @@ release for "the repo" as a whole. `ci/release_meta.py` computes, for such
 a tuple and the component's currently-pinned `ref` in `versions.yaml`:
 
 - **tag**: `<component>-<ref>-pyX.Y-torch<torch>-cu<maj><min>`, e.g.
-  `transformer-engine-v2.16.1-py3.11-torch2.13.0-cu132` (the cu130 build of
-  the same torch is `...-cu130`)
+  `transformer-engine-v2.20.2-py3.12-torch2.14.1-cu130`
 - **title**: `<component> <ref> - [<arch> ]cu<cuda> py<python> torch<torch>[; ...]`
   with one segment per `build_matrix` row **of that Python, torch and
   CUDA** and the `x86_64` arch left implicit, e.g.
-  `apex master - cu13.2.2 py3.11 torch2.13.0; aarch64 cu13.2.2 py3.11
-  torch2.13.0`. The x86_64 and aarch64 rows share one release (the wheel
+  `apex master - cu13.0.2 py3.12 torch2.14.1; aarch64 cu13.0.2 py3.12
+  torch2.14.1`. The x86_64 and aarch64 rows share one release (the wheel
   filename's platform tag distinguishes them); different CUDAs never do.
 
 Python, torch and CUDA are all in the tag because a wheel is ABI-bound to
@@ -264,29 +259,23 @@ refreshed whenever a wheel lands on one of a component's releases (from a
 
 ```bash
 # Pin the world matching your environment (recommended):
-pip install --extra-index-url https://verl-project.github.io/verl-wheelhouse/cu132/torch2.13/simple/ flash-attn
+pip install --extra-index-url https://verl-project.github.io/verl-wheelhouse/cu130/torch2.14/simple/ flash-attn
 
 # /simple/ is an alias for whatever versions.yaml currently builds (today
-# cu132/torch2.13), so it moves when the matrix does:
+# cu130/torch2.14), so it moves when the matrix does:
 pip install --extra-index-url https://verl-project.github.io/verl-wheelhouse/simple/ transformer-engine
 ```
 
-The currently published worlds are `cu130/torch2.11`, `cu130/torch2.13`,
-`cu130/torch2.14`, `cu132/torch2.12` and `cu132/torch2.13` (the landing page
-lists exactly what exists). Notes:
+The active matrix worlds are `cu130/torch2.11` and `cu130/torch2.14`.
+Previously published CUDA 13.2 and torch 2.12/2.13 releases remain available
+as historical releases and stay indexed. Notes:
 
-- `cu132/torch2.13` is the default `/simple` world and carries every native
-  component; `cu132/torch2.12` exists because torch 2.12.1 is the **lowest**
-  torch that publishes `+cu132` wheels (torch 2.11 is cu130-only), so it is
-  the cu132 world for consumers not yet on torch 2.13.
-- `cu130/torch2.14` carries the native wheels `verl`'s cu130 uv stack pulls
+- `cu130/torch2.14` is the default `/simple` world and carries the native
+  wheels `verl`'s cu130 uv stack pulls
   from the wheelhouse (`flash-attn`, `transformer-engine`, `apex`, `deep-ep`,
   `deep-gemm`, plus world-agnostic `megatron-bridge`) against
   `torch==2.14.1+cu130`. Torch 2.14 patch releases preserve the same libtorch
   ABI, so these wheels also serve vLLM 0.34.0's `torch==2.14.0` environment.
-- `cu130/torch2.13` carries the native kernels too (republished from
-  retained build artifacts after the cu130 -> cu132 move) plus `flashinfer`,
-  whose rehosted jit-cache/cubin data wheels are not published for cu132.
 - `cu130/torch2.11` preserves the original torch-2.11 stack verl pins.
 
 One component is deliberately present in **every** world: `megatron-bridge`
@@ -294,7 +283,7 @@ is a pure-Python `py3-none-any` wheel with no CUDA payload, declared
 `world_agnostic: true` in `versions.yaml`. `ci/build_index.py` therefore
 mirrors all of its releases into each world, so an old pin (e.g.
 `megatron-bridge==0.5.2`, first built under cu130) keeps resolving from the
-current `cu132` index and from `/simple` after the default world moves.
+current `cu130` index and from `/simple` after the default world moves.
 Versions coexist on one page (different filenames); the newest is the
 default and an exact `==<old>` still finds its wheel. This is an index-only
 mechanism and never applies to compiled kernels or to data wheels that only
@@ -304,7 +293,7 @@ The split is not cosmetic: two wheels of one component built against
 different torch or CUDA versions have the same filename *and* the same
 version, so one index cannot hold both and nothing in a plain
 `pip install apex` could express which you need. Picking the URL is what
-makes the choice explicit - the same shape `download.pytorch.org/whl/cu132`
+makes the choice explicit - the same shape `download.pytorch.org/whl/cu130`
 and `flashinfer.ai/whl/cu130/torch2.13` use.
 [`../../releases`](../../releases) lists every world's releases; their
 landing page at the Pages root enumerates the ones currently published.
@@ -312,7 +301,7 @@ landing page at the Pages root enumerates the ones currently published.
 Or install a specific wheel directly from that component's
 [release page](../../releases) - look for the tag
 `<component>-<ref>-pyX.Y-torch<torch>-cu<maj><min>` (e.g.
-`transformer-engine-v2.16.1-py3.11-torch2.13.0-cu132`).
+`transformer-engine-v2.20.2-py3.12-torch2.14.1-cu130`).
 
 On a fork, substitute your own `https://<owner>.github.io/<repo>/`
 and enable Pages first (Settings → Pages → Source: GitHub Actions);
