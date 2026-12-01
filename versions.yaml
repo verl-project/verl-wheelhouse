@@ -30,13 +30,12 @@
 # list, minus entries excluded by its arch / Python / CUDA / torch filters.
 # Add another entry to build additional arch/CUDA/Python/Torch combinations.
 #
-# 3.12 is the version verl's own Dockerfiles pin; 3.11 is built only on the
-# cu130 worlds for downstream verl envs that still run 3.11 (currently
-# flash-attention and deep-gemm). Components that compile CUDA extensions only
-# needed by verl's 3.12 images (apex, transformer-engine, deep-ep) or that
-# emit a portable py3-none-any wheel (megatron-bridge, flashinfer) opt out of
-# 3.11 via `python_versions` below - one wheel installs on every interpreter
-# it supports and a second build would only re-upload an identical asset.
+# 3.12 is the version verl's own Dockerfiles pin. The 3.11 rows remain here
+# so downstream support can be re-enabled without reconstructing the matrix,
+# but every active component temporarily opts out through `python_versions`.
+# Components that emit a portable py3-none-any wheel (megatron-bridge,
+# flashinfer) also need only one build because that wheel installs on every
+# interpreter it supports.
 #
 # arch: the CPU architecture the wheel is built *for* and *on*, spelled the
 #       way `uname -m` reports it ("x86_64" or "aarch64"); _build.yml asserts
@@ -248,6 +247,8 @@ components:
     builder: flash_attention
     wheel_packages: [flash-attn]
     cuda_versions: ["13.0.2"]
+    # Keep the 3.11 matrix rows available, but temporarily do not build them.
+    python_versions: ["3.12"]
     torch_cuda_arch_list: "8.0;9.0;10.0;12.0"
     patches:
       - ci/patches/flash_attention_exclude_cute.patch
@@ -559,10 +560,12 @@ components:
     ref: 5081f8513af57e61696de4f4f04b0e707ffb503e # 2.8.2; retain +5081f85 in wheel metadata
     builder: deep_gemm
     wheel_packages: [deep-gemm]
-    # Keep VeOmni's original stack and publish the current torch 2.14 patch
-    # build, which is ABI-compatible with torch 2.14.0 consumers.
+    # Publish only the current torch 2.14 patch build, which is ABI-compatible
+    # with torch 2.14.0 consumers.
     cuda_versions: ["13.0.2"]
-    torch_versions: ["2.11.0", "2.14.1"]
+    torch_versions: ["2.14.1"]
+    # Keep the 3.11 matrix rows available, but temporarily do not build them.
+    python_versions: ["3.12"]
     # Only the host extension is built ahead of time. GPU kernels use
     # DeepJIT at runtime, so no fatbin architecture list can be asserted.
     torch_cuda_arch_list: null

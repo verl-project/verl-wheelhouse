@@ -101,11 +101,11 @@ change for routine version bumps:
 
 - **`build_matrix`**: the CPU arch / CUDA / Python / Torch combinations to
   build. The current toolkit is CUDA `13.0.2`, Python `3.11`/`3.12`, and
-  Torch `2.14.1`, on `x86_64` and `aarch64`. The torch 2.14.1 rows build
-  (`flash-attention`, `transformer-engine`, `apex`, `deep-ep`, and `deep-gemm`
-  on 3.12; `flash-attention` and `deep-gemm` on 3.11), plus the matrix keeps
-  torch 2.11 for DeepGEMM's initial VeOmni training stack (`flash-attention`
-  and `deep-gemm` on 3.11/3.12).
+  Torch `2.14.1`, on `x86_64` and `aarch64`. Python 3.11 rows remain defined
+  for later re-enablement, but active components temporarily build only on
+  3.12. The torch 2.14.1 rows build `flash-attention`, `transformer-engine`,
+  `apex`, `deep-ep`, `deep-gemm`, and `megatron-bridge`; the retained torch
+  2.11 rows currently build only `flash-attention`.
   Add another entry to build more combinations.
   Every component is built once per entry here, minus
   the ones its `arches` / `python_versions` / `cuda_versions` /
@@ -276,7 +276,8 @@ as historical releases and stay indexed. Notes:
   `deep-gemm`, plus world-agnostic `megatron-bridge`) against
   `torch==2.14.1+cu130`. Torch 2.14 patch releases preserve the same libtorch
   ABI, so these wheels also serve vLLM 0.34.0's `torch==2.14.0` environment.
-- `cu130/torch2.11` preserves the original torch-2.11 stack verl pins.
+- `cu130/torch2.11` keeps the flash-attention compatibility build; previously
+  published wheels for the rest of the original stack remain available.
 
 One component is deliberately present in **every** world: `megatron-bridge`
 is a pure-Python `py3-none-any` wheel with no CUDA payload, declared
@@ -320,15 +321,12 @@ in from `${{ github.repository }}`, so no other change is needed.
   release. `flashinfer` is a hybrid for the same reason - two of its three
   wheels are `py3-none-any`, so `flashinfer.sh` emits those on x86_64 only and
   the arm64 job contributes just the arch-specific `flashinfer-jit-cache`.
-- **The six CUDA-extension components build for both Python 3.11 and 3.12;
-  `Megatron-Bridge` and `flashinfer` pin `python_versions: ["3.12"]`.** A
-  `cp311`/`cp312` wheel is interpreter-specific, so flash-attention, apex,
-  TransformerEngine, deep-ep, flash-mla and fast-hadamard-transform ship one
-  wheel per interpreter per arch. The pure-Python components opt out of 3.11:
-  their `py3-none-any` wheel already installs on every interpreter, so a
-  second build would only re-upload an identical asset, and Megatron-Bridge
-  additionally cannot build on 3.11 at all (upstream declares
-  `requires-python >=3.12`). Adding a Python version is a two-step change:
+- **Python 3.11 is temporarily disabled without removing its matrix rows.**
+  Active components pin `python_versions: ["3.12"]`, so no cp311 job is
+  emitted; removing that filter from an interpreter-specific component
+  re-enables its existing 3.11 rows. Pure-Python components need only one
+  build, and Megatron-Bridge additionally declares `requires-python >=3.12`.
+  Adding a brand-new Python version is a two-step change:
   append its entries to `build_matrix` *and* add that version to the static
   `options:` list of every workflow's `python` dispatch input (GitHub Actions
   choice lists cannot be generated dynamically).
