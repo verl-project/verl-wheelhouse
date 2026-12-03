@@ -318,7 +318,7 @@ components:
     torch_versions: ["2.14.1"]
     # verl's Dockerfiles pin Python 3.12; skip cp311 rows to halve TE runner time.
     python_versions: ["3.12"]
-    torch_cuda_arch_list: "8.0;9.0;10.0"
+    torch_cuda_arch_list: "8.0;9.0;10.0;12.0"
     requires_cudnn: true
     # Effective nvcc concurrency is max_jobs x NVTE_BUILD_THREADS_PER_JOB, so
     # 16 here is really 64 compile threads - keep that product in mind before
