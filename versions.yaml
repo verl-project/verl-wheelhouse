@@ -264,11 +264,9 @@ components:
         # GitHub's free arm64 runner. Same 4 vCPU / 16 GB budget as the
         # x86_64 one, so the capped max_jobs above still applies.
         runs_on: ubuntu-24.04-arm
-        # Every CUDA-capable arm64 host is a server/superchip part: GH200
-        # (Grace-Hopper, 9.0) and GB200 (Grace-Blackwell, 10.0). 8.0/12.0 are
-        # x86_64-attached datacenter and consumer cards, so building them
-        # here would only burn runner hours.
-        torch_cuda_arch_list: "9.0;10.0"
+        # Keep GH200 and GB200 and cover GB10 (DGX Spark, SM 12.1)
+        # with the compatible SM 12.0 cubins supported by FlashAttention 2.
+        torch_cuda_arch_list: "9.0;10.0;12.0"
     extra_env:
       FLASH_ATTN_LOCAL_VERSION: "cute_split.d51a4a1"
 
